@@ -17,7 +17,13 @@ async def authorize(http, origin, *, physical=False, open_browser=True, timeout=
     resource = metadata.json()['resource']
     discovery = await http.get('/.well-known/oauth-authorization-server/oauth')
     discovery.raise_for_status()
-    issuer = discovery.json()['issuer']
+    authorization_server = discovery.json()
+    issuer = authorization_server['issuer']
+    authorization_endpoint = authorization_server['authorization_endpoint']
+    parsed_endpoint = urlparse(authorization_endpoint)
+    if (parsed_endpoint.scheme != 'https' or not parsed_endpoint.netloc or
+            parsed_endpoint.username or parsed_endpoint.password or parsed_endpoint.fragment):
+        raise ControlsError('Authorization server advertised an invalid sign-in URL')
     verifier = secrets.token_urlsafe(48)
     state = secrets.token_urlsafe(32)
     challenge = base64.urlsafe_b64encode(hashlib.sha256(verifier.encode()).digest()).rstrip(b'=').decode()
@@ -34,7 +40,7 @@ async def authorize(http, origin, *, physical=False, open_browser=True, timeout=
             code = query.get('code', [])
             if valid and len(code) == 1 and not future.done():
                 future.set_result(code[0])
-                status, message = '200 OK', 'Authorized. Return to your terminal.'
+                status, message = '200 OK', 'Thanks for signing in to World Compute. You can return to your terminal.'
             else:
                 if valid and query.get('error') and not future.done():
                     future.set_exception(ControlsError('Authorization denied'))
@@ -48,10 +54,10 @@ async def authorize(http, origin, *, physical=False, open_browser=True, timeout=
             writer.close()
             await writer.wait_closed()
 
-    server = await asyncio.start_server(callback, '127.0.0.1', 8765, limit=8192)
-    # Account sign-in returns to the canonical issuer; start there so its
-    # host-only interaction cookie survives that round trip.
-    url = issuer.rstrip('/')+'/auth?'+urlencode({'client_id':CLIENT_ID, 'response_type':'code',
+    server = await asyncio.start_server(callback, '127.0.0.1', urlparse(REDIRECT).port, limit=8192)
+    # The advertised browser endpoint can use a different host from the token issuer.
+    # Its interaction cookie must stay on the website host through account sign-in.
+    url = authorization_endpoint+('&' if parsed_endpoint.query else '?')+urlencode({'client_id':CLIENT_ID, 'response_type':'code',
         'redirect_uri':REDIRECT, 'scope':'robot:read simulator:control offline_access'+(' robot:control' if physical else ''),
         'resource':resource, 'state':state, 'code_challenge':challenge, 'code_challenge_method':'S256'})
     try:
