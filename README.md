@@ -24,7 +24,7 @@ Requires Python 3.11+, an online station, and outbound HTTPS/WebRTC connectivity
 Anyone can create a World Compute account and sign in. Browser sign-in and consent
 give the SDK scoped, in-memory tokens through OAuth PKCE. There is no API key to create. Use a local desktop; login listens only
 on 127.0.0.1:8765. That port must be free. Complete login within ten minutes; use the newly opened
-page rather than an older sign-in tab. Login starts on the canonical OAuth issuer
+page rather than an older sign-in tab. Login opens the advertised authorization endpoint
 to preserve its cookies across account sign-in. It does not work through an arbitrary
 remote notebook without forwarding its loopback callback.
 
