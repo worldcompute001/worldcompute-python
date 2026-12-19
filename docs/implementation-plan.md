@@ -48,3 +48,20 @@ stream deadlines and measured completion. Run the documented command from outsid
 the website against simulation, confirming physical ownership remains untouched.
 A physical reset requires fresh readiness and attended clearance. Mock tests and
 simulation do not establish physical qualification.
+
+## Broker cell path
+
+The existing `WorldCompute` OAuth client now supports `cells()` and
+`cell(cell_id, access=...)` against the separate broker origin. The cell context
+joins the broker-assigned LiveKit room, claims control when requested, and calls
+the cell's `wc.cell.v1` gateway. The SDK keeps the existing `robot()` API for
+the older SO100 station. It never opens a device or executes robot motion
+locally. A move returns an ID after acceptance; `wait()` returns the reported
+terminal state and endpoint error, even when confirmation is false.
+
+Implemented evidence: fake HTTP/LiveKit tests cover discovery, claimed control,
+observer restrictions, move lifecycle, denial, uncertain submission, cleanup,
+and the existing SDK path. A wheel builds with the cell module. Still needed:
+deploy the broker and cell gateway, verify a real room and cross-process
+ownership policy, then test the path on an attended robot before publishing
+a new SDK version.

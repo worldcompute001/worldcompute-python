@@ -75,6 +75,48 @@ async def main():
 asyncio.run(main())
 ```
 
+## Broker cells (development)
+
+The new cell API uses the same OAuth login, then asks the World Compute broker
+for the cells granted to your account. The broker returns short-lived LiveKit
+room access; the cell gateway verifies each RPC against your actual LiveKit
+identity. This path is implemented in the SDK and cell repositories, but the
+broker deployment and an end-to-end physical session are still pending. Until
+`api.worldcompute.org` is deployed, pass the broker's HTTPS origin as
+`broker_url=`. The earlier `wc.robot(...)` API remains available for its
+existing SO100 station.
+
+```python
+import asyncio
+from worldcompute import WorldCompute
+
+async def main():
+    async with WorldCompute(broker_url="https://api.worldcompute.org") as wc:
+        await wc.login(physical=True)
+        print(await wc.cells())
+        async with wc.cell("YOUR_CELL_ID", access="control") as cell:
+            print(await cell.status())
+            print(await cell.poses())
+            request_id = await cell.goto("home", duration_s=5)
+            result = await cell.wait(request_id)
+            print(result["state"], result["confirmed"], result.get("endpoint_error"))
+
+asyncio.run(main())
+```
+
+Use `access="observe"` for read-only status, device info, and saved pose
+inspection. Control access calls `control.claim` when entering the context and
+releases it on exit. The API also exposes `save_pose`, `gravity`, `hold`,
+`zero_torque`, `joints`, `pose`, `gripper`, `move_status`, and `cancel`. Joint
+targets are six absolute radians; Cartesian targets use XYZ meters and an XYZW
+quaternion; gripper opening is normalized from 0 to 1. Motion calls return a
+request ID after acceptance. `wait` returns the terminal report, which may
+have `confirmed=False` and an endpoint error. It never treats acceptance as
+measured completion. The context attempts to cancel tracked moves before
+releasing control; an uncertain cancellation is reported as `OutcomeUnknown`.
+Broker permissions expire after ten minutes. Open a new cell context after
+expiry; the SDK does not silently reconnect or replay motion.
+
 OAuth credentials remain in memory. Access tokens refresh while making HTTP
 requests. For automation an already authorized access token may be supplied via
 `WC_ACCESS_TOKEN`; it expires and has no automatic refresh without a login grant.
