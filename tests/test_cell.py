@@ -124,6 +124,7 @@ async def test_observer_cannot_move_and_lost_submit_has_stable_id() -> None:
                     room.fail_start = True
                     await cell.goto("home")
             assert len(error.value.request_id) == 32
+            assert [call["operation"] for call in room.calls][-2:] == ["move.cancel", "control.release"]
     assert room.disconnected
 
 

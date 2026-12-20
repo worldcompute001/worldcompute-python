@@ -142,7 +142,13 @@ class CellSession:
         args = {"request_id": request_id, "kind": kind, **target}
         if duration_s is not None:
             args["duration_s"] = duration_s
-        result = await self._rpc("move.start", args, motion_id=request_id)
+        try:
+            result = await self._rpc("move.start", args, motion_id=request_id)
+        except OutcomeUnknown:
+            # The gateway may have accepted the move before its reply was lost.
+            # Retain the ID so context cleanup can request cancellation.
+            self._active_moves.add(request_id)
+            raise
         if not result.get("ok"):
             raise ControlsError(result.get("message", "Move rejected"))
         if result.get("state") not in _TERMINAL:

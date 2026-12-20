@@ -9,9 +9,13 @@ import httpx
 from .session import RobotSession, ControlsError
 
 
+_DEFAULT_BROKER_URL = 'https://world-compute-orchestrator.vercel.app'
+
+
 class WorldCompute:
-    def __init__(self, *, base_url='https://worldcompute.org', broker_url='https://api.worldcompute.org',
+    def __init__(self, *, base_url='https://worldcompute.org', broker_url=None,
                  access_token=None, http=None, broker_http=None, room_factory=None):
+        broker_url = broker_url or os.environ.get('WC_BROKER_URL', _DEFAULT_BROKER_URL)
         url = urlparse(base_url)
         if url.scheme != 'https' or url.username or url.password or url.query or url.fragment or url.path not in ('', '/'):
             raise ValueError('base_url must be an HTTPS origin')
@@ -132,9 +136,16 @@ class WorldCompute:
                 await session.claim()
             try:
                 yield session
-            finally:
-                if session is not None:
+            except BaseException:
+                try:
                     await session.close()
+                except Exception:
+                    # Preserve the original failure. Disconnecting the room
+                    # still triggers the gateway's owner cleanup.
+                    pass
+                raise
+            else:
+                await session.close()
         finally:
             await room.disconnect()
 
