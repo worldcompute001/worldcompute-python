@@ -4,21 +4,18 @@ Control a registered World Compute robot from a Python program on your computer.
 Use the same API for its simulated twin and physical arm. Source and primary
 maintainer: [World Compute](https://github.com/worldcompute001), team@worldcompute.org.
 
-**Alpha release:** [worldcompute 0.1.0a2](https://pypi.org/project/worldcompute/0.1.0a2/) is available on PyPI with device login by default.
-The standalone quickstart has passed against the remote simulated twin: OAuth
-login, LiveKit admission, measured reset completion, and stop/release. Physical
-SDK reset also passed on SO100 with all six measured joints within 0.5° of the saved pose, followed by stop/release. Physical validation covered that reset. See the [World Compute Python guide](https://worldcompute.org/docs/controls) for setup and command examples.
+**Published alpha:** [worldcompute 0.1.0a2](https://pypi.org/project/worldcompute/0.1.0a2/) uses device login and the older SO100 station route. Its default quickstart cannot connect to the YAM cell. The cell-first quickstart below is on this review branch and has not yet been published to PyPI. The SO100 simulation and attended reset were validated with the published route; YAM cell access still needs a live gateway check.
 
 ## Install and run
 
-Install and run without cloning:
+After the cell branch is released, install the new version and run the cell-first quickstart:
 
 ```bash
-python -m pip install worldcompute==0.1.0a2
+python -m pip install worldcompute==0.1.0a3
 worldcompute-quickstart
 ```
 
-This is an alpha release; pin the version when evaluating the SDK.
+For this review branch, install it in a virtual environment with `python -m pip install -e .` and run `worldcompute-quickstart`. It signs in to the World Compute website, selects the first online cell granted to your account, and prints its status and saved poses. It does not submit a move unless `--goto` is supplied. Use `--cell yam-lab` to select a specific enrolled cell. The temporary broker origin is `https://world-compute-orchestrator.vercel.app`; override it with `--broker-url` or `WC_BROKER_URL` once the custom domain is ready.
 
 Requires Python 3.11+, an online station, and outbound HTTPS/WebRTC connectivity.
 Anyone can create a World Compute account and sign in. The default OAuth device
@@ -39,19 +36,16 @@ python -m pip install -e .
 python examples/quickstart.py
 ```
 
-The example opens account login, discovers registered arms, connects through
-LiveKit, resets the **simulation**, polls measured completion, and stops/releases
-the session. Simulation does not claim or move the physical arm. The station must
-still be connected. The roster is configuration, not proof of motor readiness.
+The older SO100 example still lives at `examples/quickstart.py`. The installed command uses the cell route by default. To request a named YAM pose explicitly, run `worldcompute-quickstart --cell yam-lab --goto home --duration 5`. This requests the robot-control OAuth scope and reports the measured result. The cell gateway must be online, and the broker must grant your account control access.
 
 After the simulation succeeds, have an operator watch the arm and clear its path.
-Use the ID of the arm you intend to move. For the installed SDK, run the physical reset with:
+The older SO100 route remains available explicitly:
 
 ```bash
 worldcompute-quickstart --robot so100 --physical
 ```
 
-Type `RESET`, then sign in and confirm the terminal code in the browser. Physical sessions share
+Sign in and confirm the terminal code in the browser. Physical sessions share
 the playground queue. If another session owns the arm, wait for your turn.
 A physical reset requires fresh motor readings and valid calibrated limits. Reset is not
 an out-of-range recovery routine; missing motor limits must be resolved by the
@@ -76,6 +70,47 @@ async def main():
 
 asyncio.run(main())
 ```
+
+## Broker cells (development)
+
+The cell API uses the same OAuth login, then asks the World Compute broker for
+the cells granted to your account. The broker returns short-lived LiveKit room
+access; the cell gateway verifies each RPC against your actual LiveKit identity.
+The SDK, broker, and cell gateway code is on review branches. The broker is
+deployed at its Vercel URL, and the `yam-lab` demo cell has been enrolled.
+An end-to-end YAM session is still pending. `api.worldcompute.org` is awaiting DNS. The earlier
+`wc.robot(...)` API remains available explicitly for its SO100 station.
+
+```python
+import asyncio
+from worldcompute import WorldCompute
+
+async def main():
+    async with WorldCompute() as wc:
+        await wc.login(physical=True)
+        print(await wc.cells())
+        async with wc.cell("YOUR_CELL_ID", access="control") as cell:
+            print(await cell.status())
+            print(await cell.poses())
+            request_id = await cell.goto("home", duration_s=5)
+            result = await cell.wait(request_id)
+            print(result["state"], result["confirmed"], result.get("endpoint_error"))
+
+asyncio.run(main())
+```
+
+Use `access="observe"` for read-only status, device info, and saved pose
+inspection. Control access calls `control.claim` when entering the context and
+releases it on exit. The API also exposes `save_pose`, `gravity`, `hold`,
+`zero_torque`, `joints`, `pose`, `gripper`, `move_status`, and `cancel`. Joint
+targets are six absolute radians; Cartesian targets use XYZ meters and an XYZW
+quaternion; gripper opening is normalized from 0 to 1. Motion calls return a
+request ID after acceptance. `wait` returns the terminal report, which may
+have `confirmed=False` and an endpoint error. It never treats acceptance as
+measured completion. The context attempts to cancel tracked moves before
+releasing control; an uncertain cancellation is reported as `OutcomeUnknown`.
+Broker permissions expire after ten minutes. Open a new cell context after
+expiry; the SDK does not silently reconnect or replay motion.
 
 OAuth credentials remain in memory. Access tokens refresh while making HTTP
 requests. For automation an already authorized access token may be supplied via
