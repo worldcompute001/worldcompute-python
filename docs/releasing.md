@@ -25,11 +25,12 @@ Reference: https://docs.pypi.org/trusted-publishers/creating-a-project-through-o
 ## Release
 
 1. Merge the release PR with green CI. Check `pyproject.toml` version.
-2. Publish a GitHub prerelease tagged `v0.1.0a1` from that exact merged commit.
+2. Publish a GitHub prerelease tagged `v0.1.0a2` from that exact merged commit.
 3. The `publish.yml` workflow tests, builds and checks the distributions, installs
    the wheel into a clean environment, then publishes using short-lived identity.
-4. Verify `python -m pip install worldcompute==0.1.0a1` in a new environment.
-5. Run `worldcompute-quickstart` against simulation with a fresh browser login.
+4. Verify `python -m pip install worldcompute==0.1.0a2` in a new environment.
+5. Run `worldcompute-quickstart` against simulation with a fresh device-code login
+   in a browser, including a browser on another device if available.
    Physical testing is separate and requires attended clearance.
 6. Update README and website publication status only after upload succeeds.
 
