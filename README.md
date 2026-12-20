@@ -77,8 +77,8 @@ The cell API uses the same OAuth login, then asks the World Compute broker for
 the cells granted to your account. The broker returns short-lived LiveKit room
 access; the cell gateway verifies each RPC against your actual LiveKit identity.
 The SDK, broker, and cell gateway code is on review branches. The broker is
-deployed at its Vercel URL, while cell enrollment and an end-to-end YAM session
-are still pending. `api.worldcompute.org` is awaiting DNS. The earlier
+deployed at its Vercel URL, and the `yam-lab` demo cell has been enrolled.
+An end-to-end YAM session is still pending. `api.worldcompute.org` is awaiting DNS. The earlier
 `wc.robot(...)` API remains available explicitly for its SO100 station.
 
 ```python
