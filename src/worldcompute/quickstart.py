@@ -9,12 +9,15 @@ async def main():
     parser.add_argument('--base-url', default='https://worldcompute.org')
     parser.add_argument('--physical', action='store_true', help='Command real hardware (requires attended clearance)')
     parser.add_argument('--no-browser', action='store_true', help='Print login URL instead of opening it')
+    parser.add_argument('--login-method', choices=('device', 'loopback'), default='device',
+                        help='Website code login (default) or local loopback callback')
     args = parser.parse_args()
     if args.physical and input('Physical reset moves the arm. Operator present and path clear? Type RESET: ') != 'RESET':
         raise SystemExit('Cancelled; no connection or command sent')
     async with WorldCompute(base_url=args.base_url) as wc:
         if not wc.access_token:
-            await wc.login(physical=args.physical, open_browser=not args.no_browser)
+            await wc.login(physical=args.physical, open_browser=not args.no_browser,
+                           method=args.login_method)
         robots = await wc.robots()
         if not robots:
             raise SystemExit('No robots available to this account')

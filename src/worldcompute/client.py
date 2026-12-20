@@ -24,9 +24,20 @@ class WorldCompute:
         self._owns_http = http is None
         self.room_factory = room_factory
 
-    async def login(self, *, physical=False, open_browser=True):
+    async def login(self, *, physical=False, open_browser=True, method='device'):
+        """Sign in with a browser code, or use the optional loopback method.
+
+        Args:
+            physical: Request access to a physical robot when true.
+            open_browser: Open the verification page on this computer.
+            method: ``device`` by default, or ``loopback`` for desktop PKCE.
+
+        Returns:
+            This client with in-memory OAuth tokens.
+        """
         from .login import authorize
-        tokens = await authorize(self.http, self.base_url, physical=physical, open_browser=open_browser)
+        tokens = await authorize(self.http, self.base_url, physical=physical,
+                                 open_browser=open_browser, method=method)
         self._set_tokens(tokens)
         return self
 
