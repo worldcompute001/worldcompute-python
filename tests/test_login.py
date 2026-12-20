@@ -29,15 +29,15 @@ async def test_device_login_default_without_local_listener(monkeypatch, capsys):
         if req.url.path == '/.well-known/oauth-authorization-server/oauth':
             return httpx.Response(200, json={
                 'issuer': 'https://issuer.test/oauth',
-                'device_authorization_endpoint': 'https://issuer.test/oauth/device/auth',
-                'token_endpoint': 'https://issuer.test/oauth/token'})
+                'device_authorization_endpoint': 'https://wc.test/oauth/device/auth',
+                'token_endpoint': 'https://wc.test/oauth/token'})
         data = parse_qs(req.content.decode())
         if req.url.path == '/oauth/device/auth':
             assert data['scope'] == ['robot:read simulator:control offline_access robot:control']
             return httpx.Response(200, json={
                 'device_code': 'secret-code', 'user_code': 'ABCD-EFGH',
-                'verification_uri': 'https://issuer.test/oauth/device',
-                'verification_uri_complete': 'https://issuer.test/oauth/device?user_code=ABCD-EFGH',
+                'verification_uri': 'https://wc.test/oauth/device',
+                'verification_uri_complete': 'https://wc.test/oauth/device?user_code=ABCD-EFGH',
                 'expires_in': 600, 'interval': 5})
         assert req.url.path == '/oauth/token'
         assert data['device_code'] == ['secret-code']
@@ -58,7 +58,7 @@ async def test_device_login_default_without_local_listener(monkeypatch, capsys):
     assert result['_resource'] == 'https://issuer.test/mcp'
     assert len(polls) == 3
     assert waits == [5, 5, 10]
-    assert browser == ['https://issuer.test/oauth/device?user_code=ABCD-EFGH']
+    assert browser == ['https://wc.test/oauth/device?user_code=ABCD-EFGH']
     assert 'ABCD-EFGH' in capsys.readouterr().out
 
 
@@ -91,7 +91,7 @@ async def test_device_login_denied(monkeypatch):
 
 def test_device_endpoint_rejects_foreign_host():
     with pytest.raises(ControlsError, match='invalid website URL'):
-        login._website_endpoint('https://attacker.test/oauth/device', 'https://wc.test')
+        login._website_endpoint('https://attacker.test/oauth/device', 'https://issuer.test/oauth', 'https://wc.test')
 
 async def test_login_checks_callback_state_and_pkce(monkeypatch):
     with socket.socket() as listener:
