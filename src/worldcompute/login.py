@@ -14,24 +14,25 @@ REDIRECT = 'http://127.0.0.1:8765/callback'
 _DEVICE_GRANT = 'urn:ietf:params:oauth:grant-type:device_code'
 
 
-def _website_endpoint(value: str, issuer: str) -> str:
-    """Validate a discovered browser or token URL for the advertised issuer.
+def _website_endpoint(value: str, issuer: str, origin: str) -> str:
+    """Validate an OAuth URL against the issuer and configured website hosts.
 
     Args:
         value: URL supplied by OAuth discovery.
         issuer: Authorization server issuer from protected resource metadata.
+        origin: Configured World Compute website origin.
 
     Returns:
         The validated URL.
 
     Raises:
-        ControlsError: The URL does not belong to the advertised HTTPS issuer.
+        ControlsError: The URL belongs to neither trusted HTTPS host.
     """
     if not isinstance(value, str):
         raise ControlsError('Authorization server advertised an invalid website URL')
     parsed = urlparse(value)
-    expected = urlparse(issuer)
-    if (parsed.scheme != 'https' or parsed.netloc != expected.netloc or
+    allowed_hosts = {urlparse(issuer).netloc, urlparse(origin).netloc}
+    if (parsed.scheme != 'https' or parsed.netloc not in allowed_hosts or
             parsed.username or parsed.password or parsed.fragment or not parsed.path.startswith('/oauth/')):
         raise ControlsError('Authorization server advertised an invalid website URL')
     return value
@@ -74,8 +75,8 @@ async def authorize_device(http: httpx.AsyncClient, origin: str, *, physical: bo
     if (not isinstance(issuer, str) or issuer not in resource_metadata.get('authorization_servers', []) or
             urlparse(issuer).scheme != 'https'):
         raise ControlsError('Authorization server does not match World Compute metadata')
-    endpoint = _website_endpoint(authorization['device_authorization_endpoint'], issuer)
-    token_endpoint = _website_endpoint(authorization['token_endpoint'], issuer)
+    endpoint = _website_endpoint(authorization['device_authorization_endpoint'], issuer, origin)
+    token_endpoint = _website_endpoint(authorization['token_endpoint'], issuer, origin)
     response = await http.post(endpoint, data={'client_id': CLIENT_ID,
         'scope': 'robot:read simulator:control offline_access'+(' robot:control' if physical else ''),
         'resource': resource})
@@ -84,8 +85,8 @@ async def authorize_device(http: httpx.AsyncClient, origin: str, *, physical: bo
     device = response.json()
     device_code = device.get('device_code')
     user_code = device.get('user_code')
-    verification_uri = _website_endpoint(device.get('verification_uri', ''), issuer)
-    browser_uri = _website_endpoint(device.get('verification_uri_complete', verification_uri), issuer)
+    verification_uri = _website_endpoint(device.get('verification_uri', ''), issuer, origin)
+    browser_uri = _website_endpoint(device.get('verification_uri_complete', verification_uri), issuer, origin)
     if not isinstance(device_code, str) or not device_code or not isinstance(user_code, str) or not user_code:
         raise ControlsError('Authorization server returned an invalid device code')
     try:
