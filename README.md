@@ -4,21 +4,21 @@ Control a registered World Compute robot from a Python program on your computer.
 Use the same API for its simulated twin and physical arm. Source and primary
 maintainer: [World Compute](https://github.com/worldcompute001), team@worldcompute.org.
 
-**Alpha release:** [worldcompute 0.1.0a1](https://pypi.org/project/worldcompute/0.1.0a1/) is available on PyPI. The device-login update is prepared as `0.1.0a2` and is not yet published.
+**Alpha release:** [worldcompute 0.1.0a2](https://pypi.org/project/worldcompute/0.1.0a2/) is available on PyPI with device login by default.
 The standalone quickstart has passed against the remote simulated twin: OAuth
 login, LiveKit admission, measured reset completion, and stop/release. Physical
 SDK reset also passed on SO100 with all six measured joints within 0.5° of the saved pose, followed by stop/release. Physical validation covered that reset. See the [World Compute Python guide](https://worldcompute.org/docs/controls) for setup and command examples.
 
 ## Install and run
 
-Install the current development version without cloning:
+Install and run without cloning:
 
 ```bash
-python -m pip install 'worldcompute @ git+https://github.com/worldcompute001/worldcompute-python.git@main'
+python -m pip install worldcompute==0.1.0a2
 worldcompute-quickstart
 ```
 
-For a reproducible evaluation, pin a Git commit. The published `0.1.0a1` release still uses loopback login.
+This is an alpha release; pin the version when evaluating the SDK.
 
 Requires Python 3.11+, an online station, and outbound HTTPS/WebRTC connectivity.
 Anyone can create a World Compute account and sign in. The default OAuth device
