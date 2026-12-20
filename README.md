@@ -4,7 +4,7 @@ Control a registered World Compute robot from a Python program on your computer.
 Use the same API for its simulated twin and physical arm. Source and primary
 maintainer: [World Compute](https://github.com/worldcompute001), team@worldcompute.org.
 
-**Alpha release:** [worldcompute 0.1.0a1](https://pypi.org/project/worldcompute/0.1.0a1/) is available on PyPI. Production SDK authentication is deployed.
+**Alpha release:** [worldcompute 0.1.0a2](https://pypi.org/project/worldcompute/0.1.0a2/) is available on PyPI with device login by default.
 The standalone quickstart has passed against the remote simulated twin: OAuth
 login, LiveKit admission, measured reset completion, and stop/release. Physical
 SDK reset also passed on SO100 with all six measured joints within 0.5° of the saved pose, followed by stop/release. Physical validation covered that reset. See the [World Compute Python guide](https://worldcompute.org/docs/controls) for setup and command examples.
@@ -14,19 +14,21 @@ SDK reset also passed on SO100 with all six measured joints within 0.5° of the 
 Install and run without cloning:
 
 ```bash
-python -m pip install worldcompute==0.1.0a1
+python -m pip install worldcompute==0.1.0a2
 worldcompute-quickstart
 ```
 
 This is an alpha release; pin the version when evaluating the SDK.
 
 Requires Python 3.11+, an online station, and outbound HTTPS/WebRTC connectivity.
-Anyone can create a World Compute account and sign in. Browser sign-in and consent
-give the SDK scoped, in-memory tokens through OAuth PKCE. There is no API key to create. Use a local desktop; login listens only
-on 127.0.0.1:8765. That port must be free. Complete login within ten minutes; use the newly opened
-page rather than an older sign-in tab. Login opens the advertised authorization endpoint
-to preserve its cookies across account sign-in. It does not work through an arbitrary
-remote notebook without forwarding its loopback callback.
+Anyone can create a World Compute account and sign in. The default OAuth device
+login prints a short code and opens the World Compute verification page. Sign in
+and confirm the code in a browser on this computer or another device, including
+a phone. The Python process polls the website over outbound HTTPS; it does not
+open a local port. The code expires after ten minutes. The SDK keeps scoped tokens
+in memory, so there is no API key to create or copy. If needed, the previous
+desktop callback remains available with `await wc.login(method="loopback")` or
+`worldcompute-quickstart --login-method loopback`; that method needs port 8765 free.
 
 ```bash
 git clone https://github.com/worldcompute001/worldcompute-python.git
@@ -49,7 +51,7 @@ Use the ID of the arm you intend to move. For the installed SDK, run the physica
 worldcompute-quickstart --robot so100 --physical
 ```
 
-Type `RESET` and approve physical control in the browser. Physical sessions share
+Type `RESET`, then sign in and confirm the terminal code in the browser. Physical sessions share
 the playground queue. If another session owns the arm, wait for your turn.
 A physical reset requires fresh motor readings and valid calibrated limits. Reset is not
 an out-of-range recovery routine; missing motor limits must be resolved by the
